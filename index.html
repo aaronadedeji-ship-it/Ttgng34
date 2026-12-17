@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>titok.com</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #111;
+    overflow: hidden;
+  }
+  body { display: flex; justify-content: center; }
+
+  .app {
+    width: 100%;
+    max-width: 420px;
+    height: 100%;
+    height: 100dvh;
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    padding: 12px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 600; margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .back { font-size: 22px; background: none; border: none; cursor: pointer; line-height: 1; }
+
+  .label {
+    font-size: 10.5px; letter-spacing: .5px; color: #6b6b6b;
+    text-transform: uppercase; font-weight: 600; margin-bottom: 5px;
+    flex-shrink: 0;
+  }
+
+  .input-wrap {
+    border: 1.5px solid #fe2c55; border-radius: 12px;
+    padding: 8px 12px; margin-bottom: 8px;
+    position: relative; flex-shrink: 0;
+  }
+  .input-wrap input {
+    border: none; outline: none; width: 100%; font-size: 14.5px; background: transparent;
+  }
+
+  .suggestions {
+    position: absolute;
+    left: 0; right: 0; top: calc(100% + 4px);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 50;
+    display: none;
+    border: 1px solid #eee;
+  }
+  .suggestions.show { display: block; }
+  .suggestion-item {
+    padding: 8px 12px;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #f5f5f5;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover { background: #fff0f3; }
+  .suggestion-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg,#4caf50,#1b5e20);
+    color: #fff; font-size: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 600; flex-shrink: 0;
+  }
+  .suggestion-text b { color: #fe2c55; }
+  .suggestion-tag {
+    margin-left: auto;
+    font-size: 10px;
+    color: #aaa;
+    background: #f5f5f5;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  .recipient-card { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-shrink: 0; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg,#4caf50,#1b5e20);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: bold; font-size: 14px;
+  }
+  .r-name { font-weight: 600; font-size: 13.5px; }
+  .r-handle { font-size: 11.5px; color: #777; }
+
+  .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-bottom: 10px; flex-shrink: 0; }
+  .coin-card {
+    background: #fafafa; border: 1.5px solid transparent; border-radius: 11px;
+    padding: 9px 5px; text-align: center; cursor: pointer; transition: .15s;
+    display: flex; flex-direction: column; justify-content: center; min-height: 54px;
+  }
+  .coin-card.selected { border-color: #fe2c55; background: #fff5f7; }
+  .coin-top { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 700; font-size: 14px; }
+  .coin-icon {
+    width: 18px; height: 18px;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .coin-icon svg {
+    width: 100%; height: 100%; display: block;
+  }
+  .price { font-size: 11px; color: #777; margin-top: 3px; }
+
+  .spacer { flex: 1; min-height: 4px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 8px; color: #777; font-size: 13.5px; flex-shrink: 0; }
+  .total-amount { font-size: 19px; font-weight: 700; color: #fe2c55; }
+  .pay-btn {
+    width: 100%; background: #fe2c55; color: #fff; border: none;
+    border-radius: 999px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.45);
+    display: none; align-items: flex-end; z-index: 100;
+  }
+  .overlay.show { display: flex; }
+
+  .sheet {
+    width: 100%; background: #fff;
+    border-radius: 22px 22px 0 0; padding: 18px 16px;
+    animation: slideUp .25s ease;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .sheet h2 { font-size: 18px; margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 13.5px; }
+  .row .muted { color: #777; }
+  .pm-label { font-size: 10.5px; color: #999; margin-top: 10px; text-transform: uppercase; }
+  .visa-row { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13.5px; }
+  .confirm-btn {
+    width: 100%; background: #fe2c55; color: #fff; border: none;
+    border-radius: 999px; padding: 13px; font-size: 14.5px; font-weight: 700;
+    margin-top: 14px; cursor: pointer;
+  }
+  .confirm-btn:disabled {
+    background: #f5a3b3; cursor: not-allowed;
+  }
+  .cancel-btn {
+    width: 100%; background: transparent; border: none; color: #888;
+    padding: 9px; font-size: 13.5px; cursor: pointer;
+  }
+
+  /* Custom Amount Modal (TikTok style) */
+  .custom-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .custom-header h2 { margin: 0; font-size: 17px; }
+  .close-x {
+    background: #f2f2f2; border: none; width: 28px; height: 28px;
+    border-radius: 50%; font-size: 16px; cursor: pointer; color: #555;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .custom-sub {
+    font-size: 12px; color: #777; margin-bottom: 6px;
+  }
+  .custom-display-box {
+    border: 1.5px solid #e5e5e5; border-radius: 12px;
+    padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+    margin-bottom: 6px; background: #fafafa;
+  }
+  .custom-display-box.active { border-color: #fe2c55; background: #fff; }
+  .custom-val {
+    font-size: 22px; font-weight: 700; color: #111; flex: 1;
+    min-height: 28px; display: flex; align-items: center;
+  }
+  .custom-val.placeholder { color: #bbb; font-weight: 500; font-size: 16px; }
+  .custom-clear {
+    background: #ddd; color: #fff; border: none; width: 20px; height: 20px;
+    border-radius: 50%; font-size: 12px; cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+  }
+  .custom-clear.show { display: flex; }
+  .custom-hint {
+    font-size: 11.5px; color: #888; margin-bottom: 10px;
+    display: flex; justify-content: space-between;
+  }
+  .custom-hint .err { color: #fe2c55; }
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: #f4f4f5; padding: 8px; border-radius: 14px; margin-bottom: 12px;
+  }
+  .key-btn {
+    background: #fff; border: none; border-radius: 9px;
+    padding: 11px 0; font-size: 18px; font-weight: 600; color: #111;
+    cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    user-select: none;
+  }
+  .key-btn:active { background: #e9e9ec; }
+  .key-btn.empty { background: transparent; box-shadow: none; cursor: default; }
+  .custom-footer-total {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; color: #555; margin-bottom: 4px;
+  }
+  .custom-footer-total span:last-child {
+    font-size: 18px; font-weight: 700; color: #111;
+  }
+
+  .processing-sheet { text-align: center; padding: 32px 20px; }
+  .spinner {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 3px solid #eee; border-top-color: #fe2c55;
+    margin: 0 auto 14px; animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .success-sheet { text-align: center; }
+  .check {
+    width: 54px; height: 54px; border-radius: 50%; background: #20c997;
+    color: #fff; font-size: 28px; display: flex; align-items: center; justify-content: center;
+    margin: 6px auto 14px;
+  }
+  .success-title { font-size: 19px; font-weight: 700; margin-bottom: 5px; }
+  .success-sub { font-size: 13.5px; color: #666; margin-bottom: 14px; }
+  .note {
+    background: #fafafa; border-radius: 12px; padding: 11px;
+    font-size: 12px; color: #888; text-align: left; margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .note span { color: #20c997; font-weight: 600; }
+  .done-btn {
+    width: 100%; background: #fe2c55; color: #fff; border: none;
+    border-radius: 999px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="screen">
+    <div class="topbar">
+      <button class="back">‹</button>
+      <span>Send Coins</span>
+    </div>
+
+    <div class="label">RECIPIENT</div>
+    <div class="input-wrap">
+      <input id="recipientInput" type="text" value="raka.ramadhani518" autocomplete="off" placeholder="Введите ник">
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <div class="recipient-card">
+      <div class="avatar" id="avatarLetter">R</div>
+      <div>
+        <div class="r-name" id="recipientName">Raka ramadhani</div>
+        <div class="r-handle" id="handleDisplay">@raka.ramadhani518</div>
+      </div>
+    </div>
+
+    <div class="label">SELECT AMOUNT</div>
+    <div class="grid" id="coinGrid"></div>
+
+    <div class="spacer"></div>
+
+    <div class="total-row">
+      <span>Total Amount</span>
+      <span class="total-amount" id="totalAmount">$ 0.09</span>
+    </div>
+
+    <button class="pay-btn" id="payBtn">Send to User</button>
+  </div>
+
+  <!-- Custom Amount Sheet (TikTok style) -->
+  <div class="overlay" id="customOverlay">
+    <div class="sheet">
+      <div class="custom-header">
+        <h2>Custom</h2>
+        <button class="close-x" id="closeCustomBtn">✕</button>
+      </div>
+      <div class="custom-sub">Number of Coins</div>
+      <div class="custom-display-box active">
+        <span class="coin-icon" style="width:22px;height:22px;" id="customModalCoinIcon"></span>
+        <div class="custom-val" id="customValDisplay">30</div>
+        <button class="custom-clear show" id="customClearBtn">✕</button>
+      </div>
+      <div class="custom-hint">
+        <span id="customHintText">30 – 2,500,000</span>
+        <span id="customRateText">≈ $ 0.017 / coin</span>
+      </div>
+
+      <div class="keypad" id="customKeypad">
+        <button class="key-btn" data-key="1">1</button>
+        <button class="key-btn" data-key="2">2</button>
+        <button class="key-btn" data-key="3">3</button>
+        <button class="key-btn" data-key="4">4</button>
+        <button class="key-btn" data-key="5">5</button>
+        <button class="key-btn" data-key="6">6</button>
+        <button class="key-btn" data-key="7">7</button>
+        <button class="key-btn" data-key="8">8</button>
+        <button class="key-btn" data-key="9">9</button>
+        <button class="key-btn empty"></button>
+        <button class="key-btn" data-key="0">0</button>
+        <button class="key-btn" data-key="del">⌫</button>
+      </div>
+
+      <div class="custom-footer-total">
+        <span>Total</span>
+        <span id="customTotalPrice">$ 0.51</span>
+      </div>
+      <button class="confirm-btn" id="applyCustomBtn">Confirm</button>
+    </div>
+  </div>
+
+  <!-- Order Confirmation Sheet -->
+  <div class="overlay" id="confirmOverlay">
+    <div class="sheet">
+      <h2>Order Confirmation</h2>
+      <div class="row">
+        <span class="muted">Recipient</span>
+        <span id="confRecipient">@raka.ramadhani518</span>
+      </div>
+      <div class="row">
+        <span class="muted" id="confCoins">5 Coins</span>
+        <span id="confPrice">$ 0.09</span>
+      </div>
+      <div class="pm-label">PAYMENT METHOD</div>
+      <div class="visa-row">
+        <span>VISA</span>
+        <span>Credit Card **** 4829</span>
+      </div>
+      <button class="confirm-btn" id="confirmBtn">Confirm &amp; Pay</button>
+      <button class="cancel-btn" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Processing Sheet -->
+  <div class="overlay" id="processingOverlay">
+    <div class="sheet processing-sheet">
+      <div class="spinner"></div>
+      <div style="font-size:15px;color:#333;">Processing...</div>
+    </div>
+  </div>
+
+  <!-- Success Sheet -->
+  <div class="overlay" id="successOverlay">
+    <div class="sheet success-sheet">
+      <div class="check">✓</div>
+      <div class="success-title">Payment Successful</div>
+      <div class="success-sub" id="successSub">5 coins sent to @raka.ramadhani518</div>
+      <div class="note">
+        This operation has been completed. It will be processed within <span>24 hours!</span>
+      </div>
+      <button class="done-btn" id="doneBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Точная SVG-иконка монеты TikTok (золотой круг с внутренним ободком и белой нотой)
+  const TIKTOK_COIN_SVG = `
+    <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="coinGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFE46B"/>
+          <stop offset="55%" stop-color="#FFCA28"/>
+          <stop offset="100%" stop-color="#F5A623"/>
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="16" r="15" fill="url(#coinGold)"/>
+      <circle cx="16" cy="16" r="11.5" fill="none" stroke="#F6B21A" stroke-width="1.4" opacity="0.85"/>
+      <path d="M18.2 9.2v8.9c0 2.4-1.9 4.3-4.3 4.3s-4.3-1.9-4.3-4.3 1.9-4.3 4.3-4.3c.5 0 .9.1 1.4.2v2.7c-.4-.2-.9-.3-1.4-.3-1 0-1.8.8-1.8 1.8s.8 1.8 1.8 1.8 1.8-.8 1.8-1.8V9.2h2.5zm0 0c.3 1.9 1.8 3.4 3.7 3.7v2.5c-1.4-.1-2.7-.6-3.7-1.5V9.2z" fill="#FFFFFF"/>
+    </svg>
+  `;
+
+  document.getElementById('customModalCoinIcon').innerHTML = TIKTOK_COIN_SVG;
+
+  (function buildUsersDB() {
+    const firstNames = [
+      "raka","ramadhani","putra","sari","dewi","budi","andi","rizky","fajar","nisa",
+      "alex","maria","john","emma","david","sophia","michael","olivia","daniel","anna",
+      "james","lucas","mason","ethan","noah","liam","mia","ava","isabella","amelia",
+      "haruto","yuki","sakura","hiro","kenji","akira","hana","ren","sora","takeshi",
+      "mohammed","fatima","ali","aisha","omar","leila","yusuf","zara","karim","noor",
+      "diego","carlos","luis","sofia","valentina","camila","mateo","juan","elena",
+      "ivan","dmitri","olga","natasha","pavel","svetlana","andrei","katya","mikhail","vera",
+      "user","admin","official","gamer","pro","vip","star","king","queen","master"
+    ];
+    const suffixes = [
+      "", "518","123","777","888","321","007","2024","2025","99","01",
+      "_id","_official","_tv","_pro","_live","_gamer","_star","_vip","_fan","_real",
+      "1","2","3","7","13","21","69","88","100","200","360","404","505","909","666"
+    ];
+    const set = new Set();
+    firstNames.forEach(n => suffixes.forEach(s => set.add(n + s)));
+    ["raka.ramadhani518","raka.ramadhani","raka_rmdhn","ramadhani_raka","raka.rmdhn"].forEach(u => set.add(u));
+    window.USERS_DB = Array.from(set);
+  })();
+
+  const PREFIXES = [
+    "", "the", "real", "its", "mr", "ms", "dr", "official", "iam", "im", "super", "ultra",
+    "mega", "mini", "little", "big", "young", "old", "new", "true", "only", "just", "very",
+    "my", "your", "our", "x", "yo", "hey", "lil", "king", "queen", "lord", "lady",
+    "prince", "princess", "angel", "devil", "fox", "wolf", "lion", "tiger", "bear", "eagle"
+  ];
+  const SEPARATORS = ["", ".", "_", "-", "x", "xx"];
+  const SUFFIX_WORDS = [
+    "official", "live", "pro", "gamer", "star", "vip", "fan", "real", "here", "now",
+    "id", "idn", "indo", "world", "club", "family", "squad", "team", "crew", "gang",
+    "nation", "art", "music", "food", "travel", "game", "play", "fun", "life", "love",
+    "happy", "baby", "girl", "boy", "man", "woman", "kid", "king", "queen", "boss",
+    "chief", "legend", "hero", "master", "god", "devil", "angel", "fox", "wolf", "lion",
+    "tiger", "bear", "eagle", "hawk", "dragon", "phoenix", "unicorn", "fire", "ice",
+    "storm", "thunder", "light", "dark", "moon", "sun", "star", "sky", "sea", "ocean"
+  ];
+  const NUMBERS = [
+    "1","2","3","4","5","6","7","8","9","0","01","02","03","07","09","11","13","21","22",
+    "33","44","55","66","69","77","88","99","100","123","200","321","360","404","505",
+    "518","666","777","888","909","007","2023","2024","2025","2026"
+  ];
+  const LETTERS = ["x","xx","xxx","xd","xo","yt","ig","fb","tt","tv","hq","hd","4k","v2","v3"];
+
+  function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function randomVariant(q) {
+    const base = q.slice(0, 18);
+    const p = rand(PREFIXES);
+    const s = rand(SEPARATORS);
+    const type = Math.floor(Math.random() * 6);
+    switch (type) {
+      case 0: return p + (p ? s : "") + base + rand(NUMBERS);
+      case 1: return base + s + rand(SUFFIX_WORDS);
+      case 2: return base + rand(NUMBERS) + (Math.random() < 0.5 ? "_" : ".") + rand(SUFFIX_WORDS);
+      case 3: return p + (p ? s : "") + base + rand(LETTERS);
+      case 4: return base + "." + rand(SUFFIX_WORDS) + rand(NUMBERS);
+      case 5: return p + (p ? s : "") + base + s + rand(SUFFIX_WORDS) + rand(NUMBERS);
+      default: return base + rand(NUMBERS);
+    }
+  }
+
+  function generateMany(q, count) {
+    const set = new Set();
+    let attempts = 0;
+    while (set.size < count && attempts < count * 20) {
+      set.add(randomVariant(q));
+      attempts++;
+    }
+    return shuffle(Array.from(set));
+  }
+
+  function searchUsers(query) {
+    const q = query.replace(/^@/, '').toLowerCase().trim();
+    if (!q) return [];
+    const source = window.USERS_DB || [];
+    const starts = [];
+    const contains = [];
+    for (let i = 0; i < source.length; i++) {
+      const u = source[i];
+      const low = u.toLowerCase();
+      if (low.startsWith(q)) {
+        starts.push(u);
+        if (starts.length >= 5) break;
+      } else if (low.includes(q) && contains.length < 5) {
+        contains.push(u);
+      }
+    }
+    let result = shuffle([...starts, ...contains]);
+    const generated = generateMany(q, 20);
+    for (const g of generated) {
+      if (result.length >= 15) break;
+      if (!result.includes(g)) result.push(g);
+    }
+    return result.slice(0, 15);
+  }
+
+  // ---------- Тарифы ----------
+  const packages = [
+    { coins: 5,     price: 0.09   },
+    { coins: 70,    price: 1.20   },
+    { coins: 350,   price: 6.00   },
+    { coins: 700,   price: 12.00  },
+    { coins: 1400,  price: 24.00  },
+    { coins: 3500,  price: 60.00  },
+    { coins: 7000,  price: 120.00 },
+    { coins: 17500, price: 300.00 }
+  ];
+
+  const COIN_RATE = 1.20 / 70;
+  const MIN_CUSTOM = 30;
+  const MAX_CUSTOM = 2500000;
+
+  let selectedIndex = 0;
+  let customCoins = null;
+  let customPrice = 0;
+
+  const grid = document.getElementById('coinGrid');
+  const totalEl = document.getElementById('totalAmount');
+
+  function fmt(n) { return n.toLocaleString('en-US'); }
+
+  function calcCustomPrice(coins) {
+    return Math.round(coins * COIN_RATE * 100) / 100;
+  }
+
+  function getActiveOrder() {
+    if (selectedIndex === packages.length && customCoins) {
+      return { coins: customCoins, price: customPrice };
+    }
+    return packages[selectedIndex] || packages[0];
+  }
+
+  function renderPackages() {
+    grid.innerHTML = '';
+    packages.forEach((pkg, idx) => {
+      const card = document.createElement('div');
+      card.className = 'coin-card' + (idx === selectedIndex ? ' selected' : '');
+      card.innerHTML = `
+        <div class="coin-top">
+          <span class="coin-icon">${TIKTOK_COIN_SVG}</span>
+          ${fmt(pkg.coins)}
+        </div>
+        <div class="price">${pkg.price.toFixed(2).replace('.', ',')} $</div>
+      `;
+      card.addEventListener('click', () => {
+        selectedIndex = idx;
+        renderPackages();
+        updateTotal();
+      });
+      grid.appendChild(card);
+    });
+
+    const custom = document.createElement('div');
+    const isCustomSelected = selectedIndex === packages.length && customCoins !== null;
+    custom.className = 'coin-card' + (isCustomSelected ? ' selected' : '');
+    if (isCustomSelected) {
+      custom.innerHTML = `
+        <div class="coin-top">
+          <span class="coin-icon">${TIKTOK_COIN_SVG}</span>
+          ${fmt(customCoins)}
+        </div>
+        <div class="price">${customPrice.toFixed(2).replace('.', ',')} $</div>
+      `;
+    } else {
+      custom.innerHTML = `
+        <div class="coin-top">
+          <span class="coin-icon">${TIKTOK_COIN_SVG}</span>
+          Custom
+        </div>
+        <div class="price">Large amount</div>
+      `;
+    }
+    custom.addEventListener('click', openCustomModal);
+    grid.appendChild(custom);
+  }
+
+  function updateTotal() {
+    const order = getActiveOrder();
+    totalEl.textContent = '$ ' + order.price.toFixed(2);
+  }
+
+  // ---------- Логика Custom модалки ----------
+  const customOverlay = document.getElementById('customOverlay');
+  const customValDisplay = document.getElementById('customValDisplay');
+  const customClearBtn = document.getElementById('customClearBtn');
+  const customHintText = document.getElementById('customHintText');
+  const customTotalPrice = document.getElementById('customTotalPrice');
+  const applyCustomBtn = document.getElementById('applyCustomBtn');
+
+  let customInputStr = '30';
+
+  function updateCustomModalUI() {
+    const num = parseInt(customInputStr || '0', 10);
+    if (!customInputStr) {
+      customValDisplay.textContent = '30 - 2,500,000';
+      customValDisplay.classList.add('placeholder');
+      customClearBtn.classList.remove('show');
+    } else {
+      customValDisplay.textContent = fmt(num);
+      customValDisplay.classList.remove('placeholder');
+      customClearBtn.classList.add('show');
+    }
+
+    const price = calcCustomPrice(num);
+    customTotalPrice.textContent = '$ ' + price.toFixed(2);
+
+    if (num < MIN_CUSTOM) {
+      customHintText.innerHTML = `<span class="err">Minimum: ${fmt(MIN_CUSTOM)} Coins</span>`;
+      applyCustomBtn.disabled = true;
+    } else if (num > MAX_CUSTOM) {
+      customHintText.innerHTML = `<span class="err">Maximum: ${fmt(MAX_CUSTOM)} Coins</span>`;
+      applyCustomBtn.disabled = true;
+    } else {
+      customHintText.textContent = `${fmt(MIN_CUSTOM)} – ${fmt(MAX_CUSTOM)}`;
+      applyCustomBtn.disabled = false;
+    }
+  }
+
+  function openCustomModal() {
+    customInputStr = customCoins ? String(customCoins) : '30';
+    updateCustomModalUI();
+    customOverlay.classList.add('show');
+  }
+
+  document.getElementById('closeCustomBtn').addEventListener('click', () => {
+    customOverlay.classList.remove('show');
+  });
+
+  customClearBtn.addEventListener('click', () => {
+    customInputStr = '';
+    updateCustomModalUI();
+  });
+
+  document.getElementById('customKeypad').addEventListener('click', (e) => {
+    const btn = e.target.closest('.key-btn');
+    if (!btn || btn.classList.contains('empty')) return;
+    const key = btn.dataset.key;
+    if (key === 'del') {
+      customInputStr = customInputStr.slice(0, -1);
+    } else {
+      if (customInputStr === '0') customInputStr = '';
+      if (customInputStr.length >= 7) return;
+      const next = customInputStr + key;
+      if (parseInt(next, 10) > MAX_CUSTOM) {
+        customInputStr = String(MAX_CUSTOM);
+      } else {
+        customInputStr = next;
+      }
+    }
+    updateCustomModalUI();
+  });
+
+  applyCustomBtn.addEventListener('click', () => {
+    const num = parseInt(customInputStr || '0', 10);
+    if (num < MIN_CUSTOM || num > MAX_CUSTOM) return;
+    customCoins = num;
+    customPrice = calcCustomPrice(num);
+    selectedIndex = packages.length;
+    renderPackages();
+    updateTotal();
+    customOverlay.classList.remove('show');
+  });
+
+  // ---------- Автодополнение ----------
+  const input = document.getElementById('recipientInput');
+  const handleDisplay = document.getElementById('handleDisplay');
+  const recipientName = document.getElementById('recipientName');
+  const avatarLetter = document.getElementById('avatarLetter');
+  const suggestionsBox = document.getElementById('suggestions');
+
+  function prettifyName(handle) {
+    const base = handle.replace(/^@/, '').split(/[._\d]+/)[0] || 'User';
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+
+  function updateRecipientUI(handle) {
+    const clean = handle.replace(/^@/, '');
+    handleDisplay.textContent = '@' + clean;
+    recipientName.textContent = prettifyName(clean);
+    avatarLetter.textContent = (clean[0] || 'U').toUpperCase();
+  }
+
+  let searchTimer = null;
+
+  function renderSuggestions(query) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const q = query.replace(/^@/, '').toLowerCase().trim();
+      if (!q) {
+        suggestionsBox.classList.remove('show');
+        suggestionsBox.innerHTML = '';
+        return;
+      }
+
+      const matched = searchUsers(q);
+      if (!matched.length) {
+        suggestionsBox.classList.remove('show');
+        suggestionsBox.innerHTML = '';
+        return;
+      }
+
+      suggestionsBox.innerHTML = matched.map(u => {
+        const clean = u.replace(/^@/, '');
+        const highlighted = clean.replace(new RegExp(`(${q})`, 'ig'), '<b>$1</b>');
+        const isGenerated = !window.USERS_DB.includes(u);
+        const tag = isGenerated ? '<span class="suggestion-tag">new</span>' : '';
+        return `
+          <div class="suggestion-item" data-user="${clean}">
+            <span class="suggestion-avatar">${clean[0].toUpperCase()}</span>
+            <span class="suggestion-text">@${highlighted}</span>
+            ${tag}
+          </div>
+        `;
+      }).join('');
+
+      suggestionsBox.classList.add('show');
+
+      suggestionsBox.querySelectorAll('.suggestion-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const user = el.dataset.user;
+          input.value = user;
+          updateRecipientUI(user);
+          suggestionsBox.classList.remove('show');
+        });
+      });
+    }, 120);
+  }
+
+  input.addEventListener('input', () => {
+    const v = input.value.trim();
+    updateRecipientUI(v);
+    renderSuggestions(v);
+  });
+
+  input.addEventListener('focus', () => {
+    renderSuggestions(input.value);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.input-wrap')) {
+      suggestionsBox.classList.remove('show');
+    }
+  });
+
+  // ---------- Модальные окна оплаты ----------
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const processingOverlay = document.getElementById('processingOverlay');
+  const successOverlay = document.getElementById('successOverlay');
+
+  function openConfirm() {
+    const user = input.value.trim();
+    if (!user) return alert('Введите получателя');
+    const order = getActiveOrder();
+    document.getElementById('confRecipient').textContent = '@' + user.replace(/^@/, '');
+    document.getElementById('confCoins').textContent = fmt(order.coins) + ' Coins';
+    document.getElementById('confPrice').textContent = '$ ' + order.price.toFixed(2);
+    confirmOverlay.classList.add('show');
+  }
+
+  document.getElementById('payBtn').addEventListener('click', openConfirm);
+
+  document.getElementById('cancelBtn').addEventListener('click', () => {
+    confirmOverlay.classList.remove('show');
+  });
+
+  document.getElementById('confirmBtn').addEventListener('click', () => {
+    confirmOverlay.classList.remove('show');
+    processingOverlay.classList.add('show');
+
+    const order = getActiveOrder();
+    const user = input.value.trim().replace(/^@/, '');
+
+    setTimeout(() => {
+      processingOverlay.classList.remove('show');
+      document.getElementById('successSub').textContent =
+        `${fmt(order.coins)} coins sent to @${user}`;
+      successOverlay.classList.add('show');
+    }, 1800);
+  });
+
+  document.getElementById('doneBtn').addEventListener('click', () => {
+    successOverlay.classList.remove('show');
+  });
+
+  renderPackages();
+  updateTotal();
+  updateRecipientUI(input.value);
+</script>
+
+</body>
+</html>
